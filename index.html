@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>検査終了後（Post-Exam） 音声ガイド</title>
+<style>
+  :root {
+    --border:#e6e6e6; --text:#111; --muted:#666; --bg:#fff; --chip:#f5f7fb;
+    --btn:#eef3ff; --btnText:#124; --shadow:0 1px 2px rgba(0,0,0,.06);
+  }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Segoe UI",sans-serif; margin:18px; line-height:1.6; color:var(--text); background:var(--bg); }
+  h1 { margin:0 0 6px; font-size:22px; }
+  .note { margin:0 0 14px; color:var(--muted); font-size:13px; }
+  .wrap { border:1px solid var(--border); border-radius:12px; padding:16px; box-shadow:var(--shadow); max-width:980px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .label { font-size:13px; color:var(--muted); margin:0 0 6px; }
+  select { width:min(980px,100%); padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:#fff; font-size:15px; }
+  .navbtns { margin-top:10px; display:flex; gap:10px; }
+  button { border:1px solid var(--border); background:var(--btn); color:var(--btnText); padding:10px 14px; border-radius:10px; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .section { margin-top:16px; }
+  .jp { font-size:22px; font-weight:700; margin:6px 0 10px; }
+  .enlabel { font-size:13px; color:var(--muted); margin-top:14px; }
+  .en { font-size:18px; margin:6px 0 14px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 8px; }
+  .status { font-size:13px; color:var(--muted); margin-top:6px; }
+  audio { width:100%; margin-top:10px; }
+  .footnote { font-size:12px; color:var(--muted); margin-top:10px; }
+</style>
+</head>
+<body>
+  <h1>検査終了後（Post-Exam） 音声ガイド</h1>
+  <p class="note">※必ず GitHub Pages（https://○○.github.io/...）の URL で開いてください。<br>
+  iPhone / iPad は自動再生できないため、下の再生ボタンを押してください。</p>
+
+  <div class="wrap">
+    <div class="label">ステップ選択</div>
+    <select id="stepSelect" aria-label="ステップ選択"></select>
+
+    <div class="navbtns">
+      <button id="prevBtn" type="button">← 前</button>
+      <button id="nextBtn" type="button">次 →</button>
+    </div>
+
+    <div class="section">
+      <div class="label">日本語（内容）</div>
+      <div class="jp" id="jpText"></div>
+
+      <div class="enlabel">English (Script)</div>
+      <div class="en" id="enText"></div>
+
+      <div class="controls">
+        <button id="playBtn" type="button">▶ 再生 / Play</button>
+        <button id="pauseBtn" type="button">⏸ 一時停止 / Pause</button>
+        <button id="replayBtn" type="button">↻ もう一度 / Replay</button>
+      </div>
+
+      <div class="status" id="status">待機中 / Ready</div>
+
+      <audio id="audio" controls preload="metadata"></audio>
+
+      <div class="footnote">再生されない場合は、上のコントロール（▶）からも再生できます。</div>
+    </div>
+  </div>
+
+<script>
+const STEPS = [{"id": 1, "jp": "検査は終了しました。これから寝台を装置の外へ出します。", "en": "The scan is finished. I'll move the bed out of the scanner now.", "audio": "audio/01.caf"}, {"id": 2, "jp": "今から固定ベルトを外します。気分はいかがですか？", "en": "I'll take off the belt now. How are you feeling?", "audio": "audio/02.caf"}, {"id": 3, "jp": "血圧を測ります。", "en": "I'll take your blood pressure.", "audio": "audio/03.caf"}, {"id": 4, "jp": "造影剤によるアレルギー反応がないか確認するため、少なくとも30分は院内でお待ちください。", "en": "We ask that you stay in the hospital for at least 30 minutes to make sure you don't have any allergic reactions to the contrast dye.", "audio": "audio/04.caf"}, {"id": 5, "jp": "待機中はトイレは使って大丈夫ですが、飲食は控えてください。", "en": "While you're waiting, it's okay to use the restroom, but please avoid eating or drinking.", "audio": "audio/05.caf"}, {"id": 6, "jp": "気分が悪くなったら、すぐに看護師にお知らせください。", "en": "If you feel sick, please tell a nurse immediately.", "audio": "audio/06.caf"}, {"id": 7, "jp": "今、吐き気・めまい・かゆみ・息苦しさなどの症状はありますか？", "en": "Are you experiencing any symptoms such as nausea, dizziness, itching, and shortness of breath right now?", "audio": "audio/07.caf"}, {"id": 8, "jp": "待機時間が終わったら、造影剤を体から出すために、普段より多めの水分を数回に分けて摂ってください。", "en": "After the waiting period, please drink more water than usual several times to help flush the contrast dye out of your body.", "audio": "audio/08.caf"}, {"id": 9, "jp": "水でなくても構いません。アルコール以外なら何を飲んでも大丈夫です。", "en": "It doesn't have to be water. You can drink anything except alcohol.", "audio": "audio/09.caf"}, {"id": 10, "jp": "まれに数日後に副作用が出ることがあります。体調が悪くなったら、すぐにご連絡ください。", "en": "In rare cases, side effects may appear a few days later. If you start to feel unwell, please let us know right away.", "audio": "audio/10.caf"}, {"id": 11, "jp": "今から心電図を外します。", "en": "I'll remove the ECG now.", "audio": "audio/11.caf"}, {"id": 12, "jp": "女性スタッフが心電図を外します。", "en": "A female staff member will remove the ECG.", "audio": "audio/12.caf"}, {"id": 13, "jp": "寝台が下がります。", "en": "The bed will go down.", "audio": "audio/13.caf"}, {"id": 14, "jp": "完全に下がりきるまで動かないでください。", "en": "Please stay still until it is completely lowered.", "audio": "audio/14.caf"}, {"id": 15, "jp": "ゆっくり起き上がってください。", "en": "Please sit up slowly.", "audio": "audio/15.caf"}, {"id": 16, "jp": "車いすへ移動しましょう。", "en": "Let's move to the wheelchair.", "audio": "audio/16.caf"}, {"id": 17, "jp": "ゆっくり立ち上がって、車いすに座ってください。", "en": "Please stand up slowly and sit on the wheelchair.", "audio": "audio/17.caf"}, {"id": 18, "jp": "背中の下にスライダーボードを入れます。", "en": "I'll put a slider board behind your back.", "audio": "audio/18.caf"}, {"id": 19, "jp": "これからベッドへ移ります。体を滑らせますね。", "en": "I'll slide you onto the bed now.", "audio": "audio/19.caf"}, {"id": 20, "jp": "お大事になさってください。", "en": "Please take care of yourself.", "audio": "audio/20.caf"}];
+
+const sel = document.getElementById('stepSelect');
+const jp = document.getElementById('jpText');
+const en = document.getElementById('enText');
+const audio = document.getElementById('audio');
+const statusEl = document.getElementById('status');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const playBtn = document.getElementById('playBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const replayBtn = document.getElementById('replayBtn');
+
+function setStatus(text) { statusEl.textContent = text; }
+
+function buildOptions() {
+  for (const s of STEPS) {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = String(s.id).padStart(2,'0') + ". " + s.jp;
+    sel.appendChild(opt);
+  }
+}
+
+function loadStep(id) {
+  const idx = STEPS.findIndex(s => s.id === id);
+  const s = STEPS[idx];
+  sel.value = id;
+  jp.textContent = s.jp;
+  en.textContent = s.en;
+
+  audio.src = s.audio;
+  audio.load();
+  setStatus('待機中 / Ready');
+
+  prevBtn.disabled = idx <= 0;
+  nextBtn.disabled = idx >= STEPS.length - 1;
+}
+
+function currentId() {
+  return parseInt(sel.value, 10);
+}
+
+sel.addEventListener('change', () => loadStep(currentId()));
+
+prevBtn.addEventListener('click', () => {
+  const id = currentId();
+  if (id > 1) loadStep(id - 1);
+});
+
+nextBtn.addEventListener('click', () => {
+  const id = currentId();
+  if (id < STEPS.length) loadStep(id + 1);
+});
+
+playBtn.addEventListener('click', async () => {
+  try {
+    await audio.play();
+  } catch(e) {
+    // iOS: user gesture required; this is a user gesture button, so usually OK.
+  }
+});
+
+pauseBtn.addEventListener('click', () => audio.pause());
+
+replayBtn.addEventListener('click', async () => {
+  audio.currentTime = 0;
+  try {
+    await audio.play();
+  } catch(e) {}
+});
+
+audio.addEventListener('play', () => setStatus('再生中 / Playing'));
+audio.addEventListener('pause', () => {
+  if (audio.currentTime > 0 && audio.currentTime < (audio.duration || 1e9)) {
+    setStatus('一時停止 / Paused');
+  }
+});
+audio.addEventListener('ended', () => setStatus('再生完了 / Finished'));
+audio.addEventListener('error', () => setStatus('エラー / Error'));
+
+buildOptions();
+loadStep(1);
+</script>
+</body>
+</html>
